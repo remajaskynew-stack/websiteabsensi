@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Absensi Jama'ah</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+  </head>
+  <body>
+    <div class="container">
+      <!-- HEADER ASLI -->
+      <div class="text-center mb-4">
+        <h3 id="appMainTitle" class="fw-bold text-primary mb-1">✨ Absensi Jama'ah</h3>
+        <p class="text-muted small mb-0">Sistem Manajemen Kehadiran Jama'ah</p>
+      </div>
+
+      <!-- STEP AWAL: MASUKKAN TOKEN -->
+      <div id="kode-screen" class="py-3">
+        <div class="card p-4 mx-auto shadow-sm border-0" style="max-width: 400px; border-radius: 16px;">
+          <div class="text-center mb-3">
+            <h6 class="fw-bold text-dark mb-1">🔑 Masukkan Token Kelas / Masjid</h6>
+            <p class="text-muted small mb-0">Masukkan kode akses untuk membuka data absensi</p>
+          </div>
+          <input type="text" id="inputKodeKelas" class="form-control form-control-lg text-center fw-bold mb-3" placeholder="Masukkan Token..." style="border-radius: 12px; letter-spacing: 2px; background:#f8fafc;">
+          <button id="btnMasukKelas" class="btn btn-primary w-100 py-2 fw-bold" onclick="verifikasiKodeKelas()" style="border-radius: 10px;">Masuk</button>
+        </div>
+      </div>
+
+      <!-- SELURUH TAMPILAN APLIKASI ASLI (MUNCUL SETELAH TOKEN DIMASUKKAN) -->
+      <div id="main-app-wrapper" style="display:none;">
+        <!-- NAVIGASI UTAMA -->
+        <div class="d-flex mb-4 gap-2 flex-wrap">
+          <button class="btn btn-outline-primary flex-fill py-2 fw-bold" onclick="showScreen('members-screen')">👥 Jama'ah</button>
+          <button class="btn btn-outline-secondary flex-fill py-2 fw-bold" onclick="showScreen('riwayat-screen'); renderRiwayatList();">📅 Riwayat</button>
+          <button class="btn btn-outline-success flex-fill py-2 fw-bold" onclick="openRekapModal()">📊 Rekap</button>
+        </div>
+
+        <!-- SCREEN 1: HOME (BUAT KEGIATAN) -->
+        <div id="home-screen">
+          <!-- DAFTAR KEGIATAN HARI INI (MUNCUL OTOMATIS JIKA ADA) -->
+          <div id="today-events-section" class="card p-3 mb-4 shadow-sm border-0" style="display:none;">
+            <h6 class="fw-bold text-success mb-2">📌 Kegiatan Hari Ini</h6>
+            <div id="today-event-list"></div>
+          </div>
+
+          <!-- FORM BUAT KEGIATAN BARU -->
+          <div class="card p-4 mb-4 shadow-sm border-0">
+            <h5 class="fw-bold text-primary mb-3">Buat Kegiatan Baru</h5>
+            
+            <label class="form-label small text-muted mb-1 fw-bold">Kategori Kegiatan</label>
+            <select id="kategoriKegiatan" class="form-select mb-3" style="border-radius: 10px; background:#f8fafc; font-weight:500;">
+              <option value="Umum" selected>Umum</option>
+              <option value="Remaja">Remaja</option>
+              <option value="Caberawit">Caberawit</option>
+            </select>
+
+            <input type="text" id="eventName" class="form-control mb-2 py-2" placeholder="Nama Kegiatan" style="border-radius: 10px; background:#f8fafc;">
+            <input type="date" id="eventDate" class="form-control mb-3 py-2" style="border-radius: 10px; background:#f8fafc;">
+            
+            <label class="form-label small text-muted mb-1 fw-bold">Metode Pemilihan Peserta</label>
+            <select id="eventMode" class="form-select mb-3" onchange="toggleEventMode()" style="border-radius: 10px; background:#f8fafc; font-weight:500;">
+              <option value="kategori">Berdasarkan Kategori (Otomatis)</option>
+              <option value="custom">Pilih Manual (Custom / Satu-satu)</option>
+            </select>
+
+            <div id="mode-kategori">
+              <label class="form-label small text-muted mb-1 fw-bold">Target Kategori Usia</label>
+              <div class="d-flex flex-wrap gap-2 mb-2">
+                <div class="form-check"><input class="form-check-input tgt-kat" type="checkbox" value="Usia Istimewa" checked id="kat0"><label class="form-check-label small" for="kat0">Usia Istimewa</label></div>
+                <div class="form-check"><input class="form-check-input tgt-kat" type="checkbox" value="Umum" checked id="kat1"><label class="form-check-label small" for="kat1">Umum</label></div>
+                <div class="form-check"><input class="form-check-input tgt-kat" type="checkbox" value="Pra Nikah" checked id="kat2"><label class="form-check-label small" for="kat2">Pra Nikah</label></div>
+                <div class="form-check"><input class="form-check-input tgt-kat" type="checkbox" value="Remaja" checked id="kat3"><label class="form-check-label small" for="kat3">Remaja</label></div>
+                <div class="form-check"><input class="form-check-input tgt-kat" type="checkbox" value="Pra Remaja" checked id="kat4"><label class="form-check-label small" for="kat4">Pra Remaja</label></div>
+                <div class="form-check"><input class="form-check-input tgt-kat" type="checkbox" value="Caberawit" id="kat5"><label class="form-check-label small" for="kat5">Caberawit</label></div>
+                <div class="form-check"><input class="form-check-input tgt-kat" type="checkbox" value="Balita" id="kat6"><label class="form-check-label small" for="kat6">Balita</label></div>
+              </div>
+
+              <label class="form-label small text-muted mb-1 fw-bold">Target Jenis Kelamin</label>
+              <div class="d-flex flex-wrap gap-3 mb-4">
+                <div class="form-check"><input class="form-check-input tgt-jk" type="checkbox" value="L" checked id="jk1"><label class="form-check-label small" for="jk1">Laki-laki (L)</label></div>
+                <div class="form-check"><input class="form-check-input tgt-jk" type="checkbox" value="P" checked id="jk2"><label class="form-check-label small" for="jk2">Perempuan (P)</label></div>
+              </div>
+            </div>
+
+            <div id="mode-custom" style="display:none;" class="mb-4">
+              <div class="d-flex gap-2 mb-2">
+                 <input type="text" id="searchCustom" class="form-control form-control-sm" placeholder="🔍 Cari nama..." onkeyup="filterCustomList()" style="border-radius: 8px;">
+                 <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="selectAllCustom()" style="border-radius: 8px;">Centang Semua</button>
+              </div>
+              <div id="custom-member-list" class="border p-2 bg-light shadow-sm" style="max-height: 220px; overflow-y: auto; border-radius: 8px;">
+                 <p class="text-muted small text-center mb-0">Memuat...</p>
+              </div>
+            </div>
+
+            <button id="btnCreate" class="btn btn-primary w-100 py-2 fw-bold" onclick="createNewEvent()">🚀 Buat & Mulai Absen</button>
+          </div>
+
+          <div class="text-center mb-4">
+            <button type="button" class="btn btn-link btn-sm text-muted text-decoration-none" onclick="keluarKelas()">🔄 Ganti Token Kelas</button>
+          </div>
+        </div>
+
+        <!-- SCREEN BARU: RIWAYAT KEGIATAN -->
+        <div id="riwayat-screen" style="display:none;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <button class="btn btn-light border btn-sm fw-bold shadow-sm" style="border-radius:8px;" onclick="history.back()">⬅ Kembali</button>
+          </div>
+          <div class="card p-3 mb-4">
+            <h5 class="fw-bold text-primary mb-2">Riwayat Kegiatan</h5>
+            
+            <div class="d-flex gap-2 mb-3 flex-wrap">
+              <button class="btn btn-sm btn-primary filter-riw-btn fw-bold flex-fill" id="flt-riw-semua" onclick="setFilterRiwayat('Semua')">Semua</button>
+              <button class="btn btn-sm btn-outline-primary filter-riw-btn fw-bold flex-fill" id="flt-riw-umum" onclick="setFilterRiwayat('Umum')">Umum</button>
+              <button class="btn btn-sm btn-outline-primary filter-riw-btn fw-bold flex-fill" id="flt-riw-remaja" onclick="setFilterRiwayat('Remaja')">Remaja</button>
+              <button class="btn btn-sm btn-outline-primary filter-riw-btn fw-bold flex-fill" id="flt-riw-caberawit" onclick="setFilterRiwayat('Caberawit')">Caberawit</button>
+            </div>
+
+            <div id="event-list">
+              <p class="text-muted text-center py-3">Memuat data...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCREEN 2: ANGGOTA -->
+        <div id="members-screen" style="display:none;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <button class="btn btn-light border btn-sm fw-bold shadow-sm" style="border-radius:8px;" onclick="history.back()">⬅ Kembali</button>
+            <button class="btn btn-primary btn-sm fw-bold shadow-sm" style="border-radius:8px;" onclick="openMemberModal()">➕ Tambah Jama'ah</button>
+          </div>
+          <div class="card p-3 mb-4">
+            <h5 class="fw-bold text-primary mb-2">Daftar Jama'ah</h5>
+            
+            <input type="text" id="searchMember" class="form-control form-control-sm mb-3" placeholder="🔍 Cari nama jama'ah..." onkeyup="renderMembersList()" style="border-radius: 8px;">
+            
+            <div class="d-flex flex-wrap justify-content-center gap-2 mb-3">
+              <button class="btn btn-sm btn-primary filter-btn fw-bold flex-fill" id="flt-semua" onclick="setFilterCategory('semua')">Semua</button>
+              <button class="btn btn-sm btn-outline-primary filter-btn fw-bold flex-fill" id="flt-usia-istimewa" onclick="setFilterCategory('usia istimewa')">Usia Istimewa</button>
+              <button class="btn btn-sm btn-outline-primary filter-btn fw-bold flex-fill" id="flt-umum" onclick="setFilterCategory('umum')">Umum</button>
+              <button class="btn btn-sm btn-outline-primary filter-btn fw-bold flex-fill" id="flt-pra-nikah" onclick="setFilterCategory('pra nikah')">Pra Nikah</button>
+              <button class="btn btn-sm btn-outline-primary filter-btn fw-bold flex-fill" id="flt-remaja" onclick="setFilterCategory('remaja')">Remaja</button>
+              <button class="btn btn-sm btn-outline-primary filter-btn fw-bold flex-fill" id="flt-pra-remaja" onclick="setFilterCategory('pra remaja')">Pra Remaja</button>
+              <button class="btn btn-sm btn-outline-primary filter-btn fw-bold flex-fill" id="flt-caberawit" onclick="setFilterCategory('caberawit')">Caberawit</button>
+              <button class="btn btn-sm btn-outline-primary filter-btn fw-bold flex-fill" id="flt-balita" onclick="setFilterCategory('balita')">Balita</button>
+            </div>
+            
+            <div id="members-list-container">
+              <p class="text-muted text-center py-3">Memuat data...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCREEN 3: ABSENSI -->
+        <div id="attendance-screen" style="display:none; padding-bottom: 80px;">
+          <button class="btn btn-light border btn-sm fw-bold mb-3 shadow-sm" style="border-radius:8px;" onclick="closeAttendance()">⬅ Kembali</button>
+          <div class="card p-3 mb-2">
+            <h5 id="current-event-title" class="fw-bold text-primary mb-1">Judul</h5>
+            <p class="text-muted small border-bottom pb-2">Silakan tandai kehadiran jama'ah.</p>
+            
+            <input type="text" id="searchAttendance" class="form-control form-control-sm mb-3" placeholder="🔍 Cari nama jama'ah..." onkeyup="renderAttendanceList()" style="border-radius: 8px; background-color: #f8fafc;">
+
+            <div id="member-list">
+               <p class="text-muted text-center py-3">Memuat daftar jama'ah...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCREEN 4: VIEWER REKAP -->
+        <div id="rekap-viewer-screen" style="display:none;">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <button class="btn btn-light border btn-sm fw-bold shadow-sm" style="border-radius:8px;" onclick="history.back()">⬅ Kembali</button>
+            <button class="btn btn-success btn-sm fw-bold shadow-sm" style="border-radius:8px;" onclick="downloadExcel()">📥 Download Excel</button>
+          </div>
+          <div class="card p-3 mb-4 shadow-sm table-responsive-custom">
+            <div id="rekap-table-container"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Simpan Floating -->
+      <div id="floating-save-btn" style="display:none; position: fixed; bottom: 0; left: 0; width: 100%; padding: 15px; background: white; box-shadow: 0 -4px 10px rgba(0,0,0,0.1); z-index: 1000;">
+        <div class="container" style="max-width: 600px; margin: auto;">
+          <button id="btnSimpanMassal" class="btn btn-success w-100 py-2 fw-bold" style="border-radius: 12px; font-size: 1.1rem;" onclick="simpanMassal()">
+            💾 Simpan Absensi
+          </button>
+        </div>
+      </div>
+    </div> 
+
+    <!-- Modal Anggota -->
+    <div class="modal" id="memberModal" tabindex="-1" style="display:none; background: rgba(0,0,0,0.5); position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1050;">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content p-2">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold" id="memberModalLabel">Tambah Jama'ah</h5>
+            <button type="button" class="btn-close" onclick="document.getElementById('memberModal').style.display='none'"></button>
+          </div>
+          <div class="modal-body">
+            <input type="text" id="memNama" class="form-control mb-3" placeholder="Nama Lengkap" style="border-radius: 10px;">
+            <select id="memJk" class="form-select mb-3" style="border-radius: 10px;">
+              <option value="L">Laki-laki (L)</option>
+              <option value="P">Perempuan (P)</option>
+            </select>
+            <select id="memKategori" class="form-select mb-3" style="border-radius: 10px;">
+              <option value="Usia Istimewa">Usia Istimewa</option>
+              <option value="Umum">Umum</option>
+              <option value="Pra Nikah">Pra Nikah</option>
+              <option value="Remaja">Remaja</option>
+              <option value="Pra Remaja">Pra Remaja</option>
+              <option value="Caberawit">Caberawit</option>
+              <option value="Balita">Balita</option>
+            </select>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-light" onclick="document.getElementById('memberModal').style.display='none'" style="border-radius: 8px;">Batal</button>
+            <button type="button" id="btnSaveMember" class="btn btn-primary px-4" onclick="saveMember()" style="border-radius: 8px;">Simpan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Edit Kegiatan -->
+    <div class="modal" id="editEventModal" tabindex="-1" style="display:none; background: rgba(0,0,0,0.5); position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1050; overflow-y: auto;">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content p-2">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold">Edit Kegiatan</h5>
+            <button type="button" class="btn-close" onclick="document.getElementById('editEventModal').style.display='none'"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label small text-muted mb-1 fw-bold">Kategori Kegiatan</label>
+            <select id="editKategoriKegiatan" class="form-select mb-3" style="border-radius: 10px;">
+              <option value="Umum">Umum</option>
+              <option value="Remaja">Remaja</option>
+              <option value="Caberawit">Caberawit</option>
+            </select>
+
+            <label class="form-label small text-muted mb-1 fw-bold">Nama Kegiatan</label>
+            <input type="text" id="editEventName" class="form-control mb-3" style="border-radius: 10px;">
+
+            <label class="form-label small text-muted mb-1 fw-bold">Tanggal</label>
+            <input type="date" id="editEventDate" class="form-control mb-3" style="border-radius: 10px;">
+
+            <label class="form-label small text-muted mb-1 fw-bold">Metode Pemilihan Peserta</label>
+            <select id="editEventMode" class="form-select mb-3" onchange="toggleEditEventMode()" style="border-radius: 10px;">
+              <option value="kategori">Berdasarkan Kategori (Otomatis)</option>
+              <option value="custom">Pilih Manual (Custom / Satu-satu)</option>
+            </select>
+
+            <div id="edit-mode-kategori">
+              <label class="form-label small text-muted mb-1 fw-bold">Target Kategori Usia</label>
+              <div class="d-flex flex-wrap gap-2 mb-3">
+                <div class="form-check"><input class="form-check-input edit-tgt-kat" type="checkbox" value="Usia Istimewa" id="editKat0"><label class="form-check-label small" for="editKat0">Usia Istimewa</label></div>
+                <div class="form-check"><input class="form-check-input edit-tgt-kat" type="checkbox" value="Umum" id="editKat1"><label class="form-check-label small" for="editKat1">Umum</label></div>
+                <div class="form-check"><input class="form-check-input edit-tgt-kat" type="checkbox" value="Pra Nikah" id="editKat2"><label class="form-check-label small" for="editKat2">Pra Nikah</label></div>
+                <div class="form-check"><input class="form-check-input edit-tgt-kat" type="checkbox" value="Remaja" id="editKat3"><label class="form-check-label small" for="editKat3">Remaja</label></div>
+                <div class="form-check"><input class="form-check-input edit-tgt-kat" type="checkbox" value="Pra Remaja" id="editKat4"><label class="form-check-label small" for="editKat4">Pra Remaja</label></div>
+                <div class="form-check"><input class="form-check-input edit-tgt-kat" type="checkbox" value="Caberawit" id="editKat5"><label class="form-check-label small" for="editKat5">Caberawit</label></div>
+                <div class="form-check"><input class="form-check-input edit-tgt-kat" type="checkbox" value="Balita" id="editKat6"><label class="form-check-label small" for="editKat6">Balita</label></div>
+              </div>
+
+              <label class="form-label small text-muted mb-1 fw-bold">Target Jenis Kelamin</label>
+              <div class="d-flex flex-wrap gap-3 mb-2">
+                <div class="form-check"><input class="form-check-input edit-tgt-jk" type="checkbox" value="L" id="editJk1"><label class="form-check-label small" for="editJk1">Laki-laki (L)</label></div>
+                <div class="form-check"><input class="form-check-input edit-tgt-jk" type="checkbox" value="P" id="editJk2"><label class="form-check-label small" for="editJk2">Perempuan (P)</label></div>
+              </div>
+            </div>
+
+            <div id="edit-mode-custom" style="display:none;" class="mb-2">
+              <div class="d-flex gap-2 mb-2">
+                <input type="text" id="searchEditCustom" class="form-control form-control-sm" placeholder="🔍 Cari nama..." onkeyup="filterEditCustomList()" style="border-radius: 8px;">
+                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap" onclick="selectAllEditCustom()" style="border-radius: 8px;">Centang Semua</button>
+              </div>
+              <div id="edit-custom-member-list" class="border p-2 bg-light shadow-sm" style="max-height: 200px; overflow-y: auto; border-radius: 8px;">
+                <p class="text-muted small text-center mb-0">Memuat...</p>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-light" onclick="document.getElementById('editEventModal').style.display='none'" style="border-radius: 8px;">Batal</button>
+            <button type="button" id="btnSaveEditEvent" class="btn btn-primary px-4" onclick="saveEditEvent()" style="border-radius: 8px;">Simpan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- Modal Pengaturan Rekap -->
+    <div class="modal" id="rekapModal" tabindex="-1" style="display:none; background: rgba(0,0,0,0.5); position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 1050;">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content p-3">
+          <div class="modal-header border-0 pb-0">
+            <h5 class="modal-title fw-bold text-success">📊 Buat Rekap Absensi</h5>
+            <button type="button" class="btn-close" onclick="document.getElementById('rekapModal').style.display='none'"></button>
+          </div>
+          <div class="modal-body">
+            <label class="form-label small text-muted mb-1 fw-bold">Sumber Kegiatan (Tipe Rekap)</label>
+            <select id="rekapTipe" class="form-select mb-3" style="border-radius: 10px;" onchange="changeRekapFilter()">
+              <option value="kegiatan_spesifik">Pilih Kegiatan Spesifik (Bisa > 1)</option>
+              <option value="kategori_kegiatan">Berdasarkan Kategori Kegiatan</option>
+              <option value="bulan">Per Bulan</option>
+              <option value="rentang">Rentang Tanggal</option>
+            </select>
+            
+            <!-- Filter 1: Kegiatan Spesifik (Multiple) -->
+            <div id="divFilterKegiatanSpesifik" class="mb-3">
+              <label class="form-label small text-muted mb-1 fw-bold">Pilih Kegiatan (Tekan Ctrl/Shift untuk > 1)</label>
+              <select id="rekapKegiatanMultiple" class="form-select" multiple style="border-radius: 10px; height: 140px;"></select>
+            </div>
+
+            <!-- Filter 2: Berdasarkan Kategori Kegiatan -->
+            <div id="divFilterKategoriKegiatan" class="mb-3" style="display:none;">
+              <label class="form-label small text-muted mb-1 fw-bold">Pilih Kategori Kegiatan</label>
+              <select id="rekapKategoriKegiatan" class="form-select" style="border-radius: 10px;">
+                <option value="Umum">Umum</option>
+                <option value="Remaja">Remaja</option>
+                <option value="Caberawit">Caberawit</option>
+                <option value="Balita">Balita</option>
+              </select>
+            </div>
+
+            <!-- Filter 3: Per Bulan -->
+            <div id="divFilterBulan" class="mb-3" style="display:none;">
+              <label class="form-label small text-muted mb-1 fw-bold">Pilih Bulan</label>
+              <input type="month" id="rekapBulan" class="form-control" style="border-radius: 10px;">
+            </div>
+
+            <!-- Filter 4: Rentang Tanggal -->
+            <div id="divFilterRentang" class="mb-3" style="display:none;">
+              <label class="form-label small text-muted mb-1 fw-bold">Dari Tanggal</label>
+              <input type="date" id="rekapStart" class="form-control mb-2" style="border-radius: 10px;">
+              <label class="form-label small text-muted mb-1 fw-bold">Sampai Tanggal</label>
+              <input type="date" id="rekapEnd" class="form-control" style="border-radius: 10px;">
+            </div>
+
+            <!-- Filter Kategori Jama'ah (Bisa Pilih Banyak) -->
+            <div class="mt-3 pt-3 border-top">
+              <label class="form-label small text-primary mb-1 fw-bold">Filter Kategori Jama'ah (Yang Ditampilkan)</label>
+              <select id="rekapKategoriJamaah" class="form-select border-primary" multiple style="border-radius: 10px; height: 140px;">
+                <option value="Semua" selected>Tampilkan Semua Kategori</option>
+                <option value="Usia Istimewa">Usia Istimewa</option>
+                <option value="Umum">Umum</option>
+                <option value="Pra Nikah">Pra Nikah</option>
+                <option value="Remaja">Remaja</option>
+                <option value="Pra Remaja">Pra Remaja</option>
+                <option value="Caberawit">Caberawit</option>
+                <option value="Balita">Balita</option>
+              </select>
+              <small class="text-muted d-block mt-1" style="font-size: 0.75rem;">*Tips: Tahan tombol Ctrl (di PC) atau ketuk beberapa opsi (di HP) untuk memilih lebih dari 1 kategori.</small>
+            </div>
+          </div>
+
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-light" onclick="document.getElementById('rekapModal').style.display='none'" style="border-radius: 8px;">Batal</button>
+            <button type="button" id="btnGenerateRekap" class="btn btn-success px-4" onclick="generateRekap()" style="border-radius: 8px;">Proses Rekap</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIREBASE SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    
+    <script src="js/firebase-config.js?v=1"></script>
+    <script src="js/globals.js?v=1"></script>
+    <script src="js/router.js?v=1"></script>
+    <script src="js/kelasManager.js?v=4"></script>
+    <script src="js/controllers/memberController.js?v=3"></script>
+    <script src="js/controllers/eventController.js?v=3"></script>
+    <script src="js/controllers/attendanceController.js?v=101"></script>
+    <script src="js/controllers/recapController.js?v=3"></script>
+    <script src="js/app.js?v=1"></script>
+  </body>
+</html>
