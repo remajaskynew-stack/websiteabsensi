@@ -1,7 +1,8 @@
 let currentFilterRiwayat = 'Semua';
-let currentEditEventId = null;
-let isAllSelected = false;
-let isAllEditSelected = false;
+let riwayatDisplayLimit = 10; // Jumlah awal yang ditampilkan di menu Riwayat
+window.currentEditEventId = window.currentEditEventId || null;
+window.isAllSelected = window.isAllSelected || false;
+window.isAllEditSelected = window.isAllEditSelected || false;
 window.allRiwayatData = window.allRiwayatData || [];
 
 // Helper untuk mendapatkan tanggal hari ini dalam format lokal YYYY-MM-DD
@@ -52,6 +53,8 @@ function buildEventCardHtml(ev) {
 
 function setFilterRiwayat(kat) {
   currentFilterRiwayat = kat;
+  riwayatDisplayLimit = 10; // Reset kembali ke 10 setiap kali ganti kategori filter
+
   document.querySelectorAll('.filter-riw-btn').forEach(btn => {
     btn.classList.remove('btn-primary');
     btn.classList.add('btn-outline-primary');
@@ -66,9 +69,15 @@ function setFilterRiwayat(kat) {
   renderRiwayatList();
 }
 
+function loadMoreRiwayat() {
+  riwayatDisplayLimit += 5;
+  renderRiwayatList();
+}
+
 function initEventListener() {
   dbKelas('kegiatan').off();
-  dbKelas('kegiatan').limitToLast(50).on('value', snap => {
+  // Ambil semua data dari Firebase agar bisa di-load bertahap (10 + 5 per klik)
+  dbKelas('kegiatan').on('value', snap => {
     allRiwayatData = [];
     snap.forEach(child => { 
       allRiwayatData.push({ id: child.key, ...child.val() }); 
@@ -108,16 +117,40 @@ function renderTodayEvents() {
 }
 
 function renderRiwayatList() {
-  let html = '';
+  let container = document.getElementById('event-list');
+  if (!container) return;
+
   let filtered = (allRiwayatData || []).filter(ev => {
      if (currentFilterRiwayat === 'Semua') return true;
      return ((ev.kategoriKegiatan || 'Umum') === currentFilterRiwayat);
   });
 
-  filtered.forEach(ev => {
+  if (filtered.length === 0) {
+    container.innerHTML = '<p class="text-muted text-center py-3">Belum ada kegiatan yang sesuai.</p>';
+    return;
+  }
+
+  // Potong tampilan sesuai batas saat ini (awal 10, lalu +5 tiap klik)
+  let visibleList = filtered.slice(0, riwayatDisplayLimit);
+  let html = '';
+
+  visibleList.forEach(ev => {
     html += buildEventCardHtml(ev);
   });
-  document.getElementById('event-list').innerHTML = html || '<p class="text-muted text-center py-3">Belum ada kegiatan yang sesuai.</p>';
+
+  // Tampilkan tombol tambah 5 jika masih ada sisa kegiatan yang belum ditampilkan
+  if (filtered.length > riwayatDisplayLimit) {
+    let sisa = filtered.length - riwayatDisplayLimit;
+    let jumlahTambah = Math.min(5, sisa);
+    html += `
+      <div class="text-center mt-3">
+        <button type="button" class="btn btn-outline-primary btn-sm fw-bold px-4 py-2" style="border-radius: 10px;" onclick="loadMoreRiwayat()">
+          ⬇️ Tampilkan ${jumlahTambah} Lagi (Tersisa ${sisa})
+        </button>
+      </div>`;
+  }
+
+  container.innerHTML = html;
 }
 
 function toggleEventMode() {
@@ -154,11 +187,11 @@ function filterCustomList() {
 }
 
 function selectAllCustom() {
-  isAllSelected = !isAllSelected;
+  window.isAllSelected = !window.isAllSelected;
   let checkboxes = document.querySelectorAll('.tgt-custom');
   checkboxes.forEach(cb => {
      if(cb.parentElement.style.display !== 'none') {
-       cb.checked = isAllSelected;
+       cb.checked = window.isAllSelected;
      }
   });
 }
@@ -197,20 +230,19 @@ function filterEditCustomList() {
 }
 
 function selectAllEditCustom() {
-  isAllEditSelected = !isAllEditSelected;
+  window.isAllEditSelected = !window.isAllEditSelected;
   let checkboxes = document.querySelectorAll('.edit-tgt-custom');
   checkboxes.forEach(cb => {
     if (cb.parentElement.style.display !== 'none') {
-      cb.checked = isAllEditSelected;
+      cb.checked = window.isAllEditSelected;
     }
   });
 }
 
 function openEditEventModal(id, nama, tanggal, kategori) {
-  currentEditEventId = id;
-  isAllEditSelected = false;
+  window.currentEditEventId = id;
+  window.isAllEditSelected = false;
 
-  // Ambil objek lengkap kegiatan dari allRiwayatData
   let evObj = (allRiwayatData || []).find(e => e.id === id) || {};
 
   document.getElementById('editEventName').value = evObj.nama || nama || '';
@@ -230,7 +262,6 @@ function openEditEventModal(id, nama, tanggal, kategori) {
     modeSelect.value = isCustom ? 'custom' : 'kategori';
   }
 
-  // Isi target kategori & jenis kelamin
   let savedKat = evObj.targetKategori || ["Usia Istimewa", "Umum", "Pra Nikah", "Remaja", "Pra Remaja"];
   document.querySelectorAll('.edit-tgt-kat').forEach(cb => {
     cb.checked = savedKat.some(k => k.toLowerCase() === cb.value.toLowerCase());
@@ -241,7 +272,6 @@ function openEditEventModal(id, nama, tanggal, kategori) {
     cb.checked = savedJk.some(j => j.toLowerCase() === cb.value.toLowerCase());
   });
 
-  // Isi daftar custom member (baik jika saat ini mode custom maupun jika user ingin beralih ke custom)
   let savedCustom = evObj.customMembers || [];
   populateEditCustomMemberList(savedCustom);
 
@@ -273,7 +303,7 @@ function saveEditEvent() {
     updateData.isCustom = false;
     updateData.targetKategori = tgtKat;
     updateData.targetJk = tgtJk;
-    updateData.customMembers = null; // Bersihkan daftar custom jika beralih ke mode kategori
+    updateData.customMembers = null;
   } else {
     let tgtCustom = Array.from(document.querySelectorAll('.edit-tgt-custom:checked')).map(el => el.value);
     if (tgtCustom.length === 0) {
@@ -290,7 +320,7 @@ function saveEditEvent() {
   btn.innerText = 'Menyimpan...';
   btn.disabled = true;
 
-  dbKelas('kegiatan/' + currentEditEventId).update(updateData).then(() => {
+  dbKelas('kegiatan/' + window.currentEditEventId).update(updateData).then(() => {
     btn.innerText = 'Simpan';
     btn.disabled = false;
     document.getElementById('editEventModal').style.display = 'none';
@@ -337,7 +367,7 @@ function createNewEvent() {
     document.getElementById('eventName').value = '';
     let checkboxes = document.querySelectorAll('.tgt-custom');
     checkboxes.forEach(cb => cb.checked = false);
-    isAllSelected = false;
+    window.isAllSelected = false;
 
     btn.innerText = '🚀 Buat & Mulai Absen'; btn.disabled = false;
     openAttendance(newRef.key, name);
